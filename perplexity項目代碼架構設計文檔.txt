@@ -1,0 +1,125 @@
+這是一份根據您提供的功能規劃與頁面設計圖生成的項目代碼架構設計文檔。
+
+***
+
+# Vibe 工具箱 - 項目代碼架構設計文檔
+
+## 1. 架構總覽與後端需求分析
+
+### 1.1 是否需要後端服務？
+**結論：是，需要開發後端服務。**
+
+**判斷依據：**
+1.  **文件下載與管理功能**：需求中包含「文件下載」頁面，且需具備「搜尋欄」與「檔案列表（名稱、大小、時間）」。這意味著伺服器必須持久化存儲檔案，並提供 API 讓前端查詢檔案清單與元數據（Metadata），僅靠純前端無法實現集中式的檔案管理與檢索。
+2.  **高性能圖像/文件處理**：需求包含「圖片去背」、「圖片去水印」及「PDF 轉 Word」。這些功能涉及複雜的計算機視覺（CV）算法與文件結構解析（如 `rembg` 或 `pdf2docx` 庫），在瀏覽器端運行（WASM）雖然可行但兼容性與性能較差，使用 Python 後端處理更為成熟穩定且開發成本較低。
+
+***
+
+## 2. 技術棧選型
+
+本項目採用 **前後端分離** 架構，以確保開發效率與維護性。考慮到您的開發背景（Python/Docker），選型如下：
+
+### 2.1 前端 (Frontend)
+*   **框架**：React (Vite 構建) - 組件化開發，便於維護 10+ 個不同的工具卡片。
+*   **樣式庫**：Tailwind CSS - 快速實現設計圖中的「響應式網格佈局」與「淺色主題」。
+*   **HTTP 客戶端**：Axios - 用於處理文件上傳與 API 請求。
+
+### 2.2 後端 (Backend)
+*   **框架**：Python FastAPI - 高性能，原生支持異步處理（適合文件 I/O），且能輕鬆集成 AI/圖像處理庫。
+*   **數據庫**：SQLite - 輕量級，無需額外部署服務，足以應付「文件列表」的元數據存儲需求。
+
+### 2.3 核心處理庫 (Python)
+*   **文件轉換**：`pdf2docx` (PDF轉Word), `Pillow` (圖片格式轉換/縮放)。
+*   **圖像處理**：`rembg` (去背), `OpenCV` (簡單去水印), `vtrace` 或 `potrace` 封裝 (轉 SVG)。
+
+### 2.4 部署與運維
+*   **容器化**：Docker & Docker Compose - 統一開發與部署環境。
+
+***
+
+## 3. 功能模塊設計 (僅包含文檔現有功能)
+
+系統將分為三大核心服務模塊：
+
+| 模塊名稱 | 功能描述 | 對應路由示例 |
+| :--- | :--- | :--- |
+| **文件管理服務** | 負責文件的上傳、存儲、列表查詢、下載 | `POST /upload`, `GET /files`, `GET /download/{id}` |
+| **文檔轉換服務** | 處理 PDF 與 Word 之間的轉換 | `POST /convert/pdf-to-word` |
+| **圖像處理服務** | 處理圖片格式轉換、去背、去水印、生成 Emoji/Icon | `POST /image/process/{action}` (action: remove-bg, to-svg, to-ico...) |
+
+***
+
+## 4. 項目目錄結構
+
+採用標準的 Monorepo 結構，清晰分離前後端代碼。
+
+```text
+vibe-toolbox/
+├── docker-compose.yml          # 容器編排文件 (一鍵啟動前後端)
+├── README.md                   # 項目說明
+├── /data                       # (Docker Volume) 持久化存儲上傳的檔案與 SQLite DB
+│
+├── /backend                    # 後端工程 (Python FastAPI)
+│   ├── main.py                 # 應用入口
+│   ├── requirements.txt        # 依賴清單
+│   ├── /app
+│   │   ├── __init__.py
+│   │   ├── models.py           # 資料庫模型 (定義 File table: id, name, size, upload_time)
+│   │   ├── database.py         # 資料庫連線配置
+│   │   ├── /routers            # API 路由模塊
+│   │   │   ├── file_ops.py     # 文件上傳/下載/列表 API
+│   │   │   ├── converter.py    # 文檔轉換 API (PDF轉Word)
+│   │   │   └── image_ops.py    # 圖片處理 API (去背/轉檔)
+│   │   ├── /services           # 具體業務邏輯與算法封裝
+│   │   │   ├── pdf_service.py  # 封裝 pdf2docx 邏輯
+│   │   │   ├── img_service.py  # 封裝 Pillow, rembg 邏輯
+│   │   │   └── file_storage.py # 文件存取工具類
+│   │   └── /utils              # 通用工具 (如檔名清洗)
+│   └── /static                 # (可選) 存放生成的臨時預覽圖
+│
+└── /frontend                   # 前端工程 (React + Vite)
+    ├── package.json
+    ├── vite.config.js
+    ├── tailwind.config.js
+    ├── /public                 # 靜態資源 (Logo, Favicon)
+    └── /src
+        ├── App.jsx             # 主應用入口
+        ├── main.jsx
+        ├── /api                # API 請求封裝
+        │   └── client.js       # Axios 實例配置
+        ├── /assets             # 項目圖片/圖標
+        ├── /components         # 公用組件
+        │   ├── Header.jsx      # 頂部導航 (Logo + Menu)
+        │   ├── Footer.jsx      # 頁尾
+        │   └── ToolCard.jsx    # 工具卡片 (統一封裝標題、圖標、說明)
+        ├── /pages              # 頁面級組件
+        │   ├── Home.jsx        # 首頁 (Hero區 + 功能網格)
+        │   ├── FileUpload.jsx  # 文件上傳頁
+        │   ├── FileDownload.jsx# 文件下載頁 (含搜尋與列表)
+        │   └── tools/          # 各個具體工具的操作頁面
+        │       ├── PdfToWord.jsx
+        │       ├── RemoveBg.jsx
+        │       └── ... (對應其他工具)
+        └── /layouts            # 佈局組件
+            └── MainLayout.jsx  # 通用佈局 (Header + Content + Footer)
+```
+
+## 5. 數據存儲設計 (簡化版)
+
+僅需一張資料表來管理「文件下載」功能所需的資訊。
+
+**表名：`files`**
+
+| 欄位名 | 類型 | 說明 |
+| :--- | :--- | :--- |
+| `id` | Integer (PK) | 自動遞增 ID |
+| `filename` | String | 原始檔名 (如 report.pdf) |
+| `filepath` | String | 伺服器存儲路徑 |
+| `file_size` | String | 檔案大小 (如 2.5MB) |
+| `file_type` | String | MIME 類型 (如 application/pdf) |
+| `upload_time` | Datetime | 上傳時間 |
+
+***
+
+### 設計總結
+此架構精簡了複雜的用戶系統（需求文檔未提及登入），專注於**「工具化」**與**「檔案流處理」**。前端負責展示與交互，後端利用 Python 強大的生態處理所有「髒活累活」（轉檔、AI計算），並通過 Docker 確保在任何環境下都能一鍵運行，完全符合您對「簡單易懂」與「完整功能覆蓋」的需求。

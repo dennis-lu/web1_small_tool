@@ -1,0 +1,69 @@
+========================================
+  Vibe 工具箱 - 網站目錄結構
+========================================
+
+項目根目錄/
+│
+├── frontend/                      # 前端
+│   ├── index.html                 # 首頁（標題、導覽、Hero、工具卡片、頁尾）
+│   ├── css/
+│   │   ├── main.css               # 主樣式
+│   │   ├── layout.css             # 版型（頂部、Hero、卡片網格、頁尾）
+│   │   └── components.css        # 按鈕、表單、卡片等元件
+│   ├── js/
+│   │   ├── main.js                # 入口、導覽、捲動至功能區
+│   │   ├── upload.js              # 文件上傳（拖曳、選擇、進度）
+│   │   ├── download.js            # 文件下載（搜尋、列表、下載按鈕）
+│   │   ├── convert-pdf-word.js    # PDF 轉 Word 頁面邏輯
+│   │   ├── convert-img-pdf.js     # 圖片轉 PDF 頁面邏輯
+│   │   ├── convert-img-webp.js    # 圖片轉 WebP 頁面邏輯
+│   │   ├── convert-img-svg.js     # 圖片轉 SVG 頁面邏輯
+│   │   ├── convert-img-ico.js     # 圖片轉 ICO 頁面邏輯
+│   │   ├── convert-img-emoji.js   # 圖片轉 Emoji 頁面邏輯
+│   │   ├── tool-remove-bg.js      # 圖片去背頁面邏輯
+│   │   ├── tool-remove-watermark.js  # 圖片去水印頁面邏輯
+│   │   └── api.js                 # 呼叫後端 API 的共用方法
+│   └── assets/
+│       ├── logo.png               # LOGO
+│       ├── icons/                 # 各工具圖示
+│       │   ├── upload.svg
+│       │   ├── download.svg
+│       │   ├── pdf-word.svg
+│       │   ├── img-pdf.svg
+│       │   ├── img-webp.svg
+│       │   ├── img-svg.svg
+│       │   ├── img-ico.svg
+│       │   ├── img-emoji.svg
+│       │   ├── remove-bg.svg
+│       │   └── remove-watermark.svg
+│       └── hero/                 # Hero 區插畫或圖示（可選）
+│
+└── backend/                       # 後端
+    ├── app.py 或 main.js 或 main.go   # 服務入口、路由註冊
+    ├── config/                   # 設定（可選）
+    │   └── config.example        # 範例設定檔
+    ├── upload/                   # 上傳與存儲
+    │   ├── handler               # 接收上傳、寫入存儲
+    │   └── storage               # 存儲介面（本地目錄或對象存儲）
+    ├── download/                 # 列表、搜尋、下載
+    │   ├── list                  # 檔案列表、搜尋
+    │   └── serve                 # 提供下載 URL 或檔案流
+    ├── convert/                  # 各類轉換
+    │   ├── pdf2word              # PDF 轉 Word
+    │   ├── img2pdf               # 圖片轉 PDF
+    │   ├── img2webp              # 圖片轉 WebP
+    │   ├── img2svg               # 圖片轉 SVG
+    │   ├── img2ico               # 圖片轉 ICO
+    │   ├── img2emoji             # 圖片轉 Emoji
+    │   ├── remove_bg             # 圖片去背
+    │   └── remove_watermark      # 圖片去水印
+    └── storage/                  # 實際檔案存儲目錄（或對接對象存儲）
+        ├── uploads/              # 用戶上傳的原始檔案
+        └── outputs/              # 轉換後的輸出檔案（可選，依實作而定）
+
+========================================
+  說明
+========================================
+- 前端：僅列出與「網站功能規劃」「網站頁面設計示意圖」對應的頁面與腳本，未增加其它功能。
+- 後端：語言與框架未限定，目錄名可依所用技術略改（如 handlers、routes）。
+- storage/ 可改為使用雲端對象存儲，則此目錄僅保留配置或暫存。
